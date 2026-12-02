@@ -66,6 +66,7 @@ jobs:
         run: npm run test:coverage
         env:
           FIREFOX_PATH: ${{ steps.setup-firefox.outputs.firefox-path }}
+          DEBUG: ${{ matrix.os == 'windows-latest' && 'firefox-mcp' || '' }}
 
       - name: Upload coverage reports to Codecov
         if: >-

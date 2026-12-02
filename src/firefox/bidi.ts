@@ -143,11 +143,10 @@ export class BiDiFacade extends EventEmitter<FirefoxEventMap> {
     try {
       await this.sendCommand('browser.getUserContexts', {});
     } catch (error) {
-      if (error instanceof RestrictedSessionError) {
-        this.userContext = userContext;
-      } else {
-        logDebug('Unable to check if the session is restricted', error);
+      if (!(error instanceof RestrictedSessionError)) {
+        throw error;
       }
+      this.userContext = userContext;
     }
   }
 
