@@ -140,9 +140,12 @@ export class BiDiFacade extends EventEmitter<FirefoxEventMap> {
    * depends on a Firefox pref. A restricted session rejects browser.getUserContexts.
    */
   async detectRestrictedUserContext(userContext: string): Promise<void> {
+    const start = Date.now();
     try {
       await this.sendCommand('browser.getUserContexts', {});
+      logDebug(`browser.getUserContexts succeeded after ${Date.now() - start}ms`);
     } catch (error) {
+      logDebug(`browser.getUserContexts failed after ${Date.now() - start}ms`, error);
       if (!(error instanceof RestrictedSessionError)) {
         throw error;
       }
@@ -182,12 +185,21 @@ export class BiDiFacade extends EventEmitter<FirefoxEventMap> {
     params: FirefoxCommands[T]['params'] = {},
     { timeout = 10000 }: { timeout?: number } = {}
   ): Promise<FirefoxCommands[T]['returnType']> {
+    const start = Date.now();
     const bidi = await this.driver.getBidi();
     // bidi.socket is a Node.js `ws` WebSocket (EventEmitter-style), but typed as browser WebSocket
     const ws = bidi.socket as any;
+    if (ws.readyState !== 1) {
+      logDebug(
+        `${method}: getBidi took ${Date.now() - start}ms, WebSocket readyState ${ws.readyState}`
+      );
+    }
 
     // Wait for WebSocket to be ready before sending
     await this.waitForWebSocketOpen(ws);
+    if (Date.now() - start > 500) {
+      logDebug(`${method}: WebSocket ready after ${Date.now() - start}ms`);
+    }
 
     const id = this.nextCommandId++;
 

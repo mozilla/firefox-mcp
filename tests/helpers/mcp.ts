@@ -70,7 +70,7 @@ export async function startMcpServer(serverArgs: string[] = []): Promise<McpTest
       USERPROFILE: home,
       NODE_ENV: 'production',
     },
-    stderr: 'ignore',
+    stderr: process.env.DEBUG ? 'inherit' : 'ignore',
   });
   const client = new Client({ name: 'firefox-mcp-tests', version: '0.0.0' });
   let toolListChanges = 0;

@@ -68,6 +68,22 @@ jobs:
           FIREFOX_PATH: ${{ steps.setup-firefox.outputs.firefox-path }}
           DEBUG: ${{ matrix.os == 'windows-latest' && 'firefox-mcp' || '' }}
 
+      - name: Repeat restricted session tests
+        if: ${{ always() && matrix.os == 'windows-latest' }}
+        shell: bash
+        env:
+          FIREFOX_PATH: ${{ steps.setup-firefox.outputs.firefox-path }}
+          DEBUG: firefox-mcp
+        run: |
+          failures=0
+          for i in $(seq 1 20); do
+            echo "::group::Iteration $i"
+            npx vitest run tests/integration/mcp/restricted-session.test.ts tests/integration/mcp/restricted-session-restart.test.ts || { failures=$((failures + 1)); echo "::warning::Iteration $i failed"; }
+            echo "::endgroup::"
+          done
+          echo "Failed iterations: $failures / 20"
+          [ "$failures" -eq 0 ]
+
       - name: Upload coverage reports to Codecov
         if: >-
           github.event_name != 'pull_request' && matrix.os == 'ubuntu-latest' &&
