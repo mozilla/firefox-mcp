@@ -15,7 +15,7 @@ export function formatPageList(pages: PageInfo[], selectedIdx: number | null): s
     return 'No pages';
   }
   const lines: string[] = [
-    `${pages.length} pages (selected: ${selectedIdx ?? 'privileged context'})`,
+    `${pages.length} pages (MCP target: ${selectedIdx ?? 'privileged context'})`,
   ];
   pages.forEach((page, idx) => lines.push(formatPageLine(page, idx, selectedIdx)));
   return lines.join('\n');

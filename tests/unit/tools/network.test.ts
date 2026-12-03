@@ -59,12 +59,12 @@ describe('Network Tools', () => {
       expect(required).not.toContain('scope');
     });
 
-    it('scopes to the selected tab by default', async () => {
+    it('scopes to the MCP target tab by default', async () => {
       const { handleSetNetworkCache } = await import('../../../src/tools/network.js');
       const result = await handleSetNetworkCache({ behavior: 'bypass' });
 
       expect(setCacheBehavior).toHaveBeenCalledWith('bypass', { global: false });
-      expect(textOf(result)).toContain('selected tab');
+      expect(textOf(result)).toContain('MCP target tab');
     });
 
     it('applies browser-wide when scope is global', async () => {

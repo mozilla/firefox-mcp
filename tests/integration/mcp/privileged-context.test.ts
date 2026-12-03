@@ -41,7 +41,7 @@ mcpTest.describe('select_privileged_context (MCP)', () => {
     await mcp.callTool('select_privileged_context', { contextId });
 
     const pages = await mcp.callTool('list_pages');
-    expect(pages.text).toContain('(selected: privileged context)');
+    expect(pages.text).toContain('(MCP target: privileged context)');
     expect(pages.text).not.toMatch(/^>/m);
   });
 

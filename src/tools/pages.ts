@@ -56,7 +56,8 @@ function waitSuffix(wait: BrowsingContext.ReadinessState | undefined): string {
 // Tool definitions
 export const listPagesTool = {
   name: 'list_pages',
-  description: 'List open tabs (index, title, URL). Selected tab is marked.',
+  description:
+    'List open tabs (index, title, URL). The tab targeted by MCP tools is marked with >.',
   annotations: {
     readOnlyHint: true,
   },
@@ -87,7 +88,7 @@ export const newPageTool = {
 
 export const navigatePageTool = {
   name: 'navigate_page',
-  description: 'Navigate selected tab to URL.',
+  description: 'Navigate the browsing context targeted by MCP tools to a URL.',
   annotations: {
     readOnlyHint: false,
   },
@@ -106,7 +107,8 @@ export const navigatePageTool = {
 
 export const selectPageTool = {
   name: 'select_page',
-  description: 'Select active tab by index, URL, or title. Index takes precedence.',
+  description:
+    'Select and activate a tab for subsequent MCP tool calls by index, URL, or title. Index takes precedence.',
   annotations: {
     readOnlyHint: false,
   },
@@ -230,7 +232,7 @@ export const handleNavigatePage = defineToolHandler<typeof navigatePageTool>(
     const selectedIdx = firefox.getSelectedTabIdx();
 
     if (selectedIdx !== null && !tabs[selectedIdx]) {
-      throw new Error('No page selected');
+      throw new Error('No tab targeted by MCP tools');
     }
 
     await firefox.navigate(url, waitFor);
@@ -286,7 +288,7 @@ export const handleSelectPage = defineToolHandler<typeof selectPageTool>(
     // Select the tab
     await firefox.selectTab(selectedIdx);
 
-    return successResponse(`selected [${selectedIdx}]`);
+    return successResponse(`MCP target: [${selectedIdx}]`);
   },
   false
 );
