@@ -2,7 +2,7 @@
  * moz:debugging event handling
  */
 
-import type { BiDiFacade } from '../bidi.js';
+import { isUnsupportedEventError, type BiDiFacade } from '../bidi.js';
 import type { LogpointResult } from '../types.js';
 import { logDebug } from '../../utils/logger.js';
 
@@ -31,7 +31,16 @@ export class DebuggingEvents {
 
     try {
       await this.bidi.subscribe(['moz:debugging.paused', 'moz:debugging.resumed']);
-    } catch {
+    } catch (error) {
+      const isMissingModule =
+        error instanceof Error &&
+        error.message === 'BiDi error: "invalid argument": Module moz:debugging does not exist';
+      if (
+        !isMissingModule &&
+        !isUnsupportedEventError(error, ['moz:debugging.paused', 'moz:debugging.resumed'])
+      ) {
+        throw error;
+      }
       logDebug(
         'Debugging events subscription skipped (may not be available in this Firefox version)'
       );

@@ -6,7 +6,12 @@ import type { FirefoxLaunchOptions, ConsoleMessage, LogpointResult } from './typ
 import type { Capabilities } from 'selenium-webdriver';
 import type { Browser, BrowsingContext, Network } from 'webdriver-bidi-protocol';
 import { FirefoxCore } from './core.js';
-import { BiDiFacade, ReadinessState, type FirefoxExtension } from './bidi.js';
+import {
+  BiDiFacade,
+  isUnsupportedEventError,
+  ReadinessState,
+  type FirefoxExtension,
+} from './bidi.js';
 import { listExtensions, type ListExtensionsFilters } from './webextension.js';
 import { log, logDebug } from '../utils/logger.js';
 import {
@@ -97,45 +102,33 @@ export class FirefoxClient {
     this.consoleEvents = new ConsoleEvents(this.bidi, {
       autoClearOnNavigate: false,
     });
-    try {
-      await this.consoleEvents.subscribe();
-    } catch {
-      logDebug('Unable to subscribe to console events');
-      this.consoleEvents = null;
-    }
+    await this.consoleEvents.subscribe();
 
     this.networkEvents = new NetworkEvents(this.bidi, {
       autoClearOnNavigate: false,
       captureBodies: this.core.getOptions().captureNetworkBodies !== false,
     });
-    try {
-      await this.networkEvents.subscribe();
-    } catch {
-      logDebug('Unable to subscribe to network events');
-      this.networkEvents = null;
-    }
+    await this.networkEvents.subscribe();
 
     this.debuggingEvents = new DebuggingEvents(this.bidi);
-    try {
-      await this.debuggingEvents.subscribe();
-    } catch {
-      logDebug('Unable to subscribe to debugging events');
-      this.debuggingEvents = null;
-    }
+    await this.debuggingEvents.subscribe();
 
     this.dialogEvents = new DialogEvents(this.bidi);
-    try {
-      await this.dialogEvents.subscribe();
-    } catch {
-      logDebug('Unable to subscribe to dialog events');
-      this.dialogEvents = null;
-    }
+    await this.dialogEvents.subscribe();
 
     this.downloadEvents = new DownloadEvents(this.bidi);
     try {
       await this.downloadEvents.subscribe();
-    } catch {
-      logDebug('Unable to subscribe to download events');
+    } catch (error) {
+      if (
+        !isUnsupportedEventError(error, [
+          'browsingContext.downloadWillBegin',
+          'browsingContext.downloadEnd',
+        ])
+      ) {
+        throw error;
+      }
+      logDebug('Download events not supported by this Firefox version');
       this.downloadEvents = null;
     }
 
@@ -229,18 +222,14 @@ export class FirefoxClient {
 
   async getConsoleMessages(): Promise<ConsoleMessage[]> {
     if (!this.consoleEvents) {
-      throw new Error(
-        'Console events not available (Firefox Remote Agent not running — start Firefox with --remote-debugging-port to enable BiDi)'
-      );
+      throw new Error('Not connected');
     }
     return this.consoleEvents.getMessages();
   }
 
   clearConsoleMessages(): void {
     if (!this.consoleEvents) {
-      throw new Error(
-        'Console events not available (Firefox Remote Agent not running — start Firefox with --remote-debugging-port to enable BiDi)'
-      );
+      throw new Error('Not connected');
     }
     this.consoleEvents.clearMessages();
   }
@@ -282,7 +271,7 @@ export class FirefoxClient {
     dialogOpenedResponse: (dialog: BrowsingContext.UserPromptOpenedParameters) => T
   ) {
     if (!this.dialogEvents) {
-      throw new Error('Dialog events not available');
+      throw new Error('Not connected');
     }
     return await this.dialogEvents.raceAgainstDialogOpened(
       fn,
@@ -293,7 +282,7 @@ export class FirefoxClient {
 
   getCurrentDialog() {
     if (!this.dialogEvents) {
-      throw new Error('Dialog events not available');
+      throw new Error('Not connected');
     }
     return this.dialogEvents.getDialog(this.getContext());
   }
@@ -386,36 +375,28 @@ export class FirefoxClient {
 
   async startNetworkMonitoring(): Promise<void> {
     if (!this.networkEvents) {
-      throw new Error(
-        'Network events not available (Firefox Remote Agent not running — start Firefox with --remote-debugging-port to enable BiDi)'
-      );
+      throw new Error('Not connected');
     }
     this.networkEvents.startMonitoring();
   }
 
   async stopNetworkMonitoring(): Promise<void> {
     if (!this.networkEvents) {
-      throw new Error(
-        'Network events not available (Firefox Remote Agent not running — start Firefox with --remote-debugging-port to enable BiDi)'
-      );
+      throw new Error('Not connected');
     }
     this.networkEvents.stopMonitoring();
   }
 
   async getNetworkRequests(): Promise<any[]> {
     if (!this.networkEvents) {
-      throw new Error(
-        'Network events not available (Firefox Remote Agent not running — start Firefox with --remote-debugging-port to enable BiDi)'
-      );
+      throw new Error('Not connected');
     }
     return this.networkEvents.getRequests();
   }
 
   clearNetworkRequests(): void {
     if (!this.networkEvents) {
-      throw new Error(
-        'Network events not available (Firefox Remote Agent not running — start Firefox with --remote-debugging-port to enable BiDi)'
-      );
+      throw new Error('Not connected');
     }
     this.networkEvents.clearRequests();
   }
@@ -429,9 +410,7 @@ export class FirefoxClient {
     dataType: Network.DataType
   ): Promise<NetworkBodyResult> {
     if (!this.networkEvents) {
-      throw new Error(
-        'Network events not available (Firefox Remote Agent not running — start Firefox with --remote-debugging-port to enable BiDi)'
-      );
+      throw new Error('Not connected');
     }
     return this.networkEvents.fetchBody(requestId, dataType);
   }
@@ -443,7 +422,7 @@ export class FirefoxClient {
   getDownloads(): any[] {
     if (!this.downloadEvents) {
       throw new Error(
-        'Download tracking not available (requires a recent Firefox with the Remote Agent running to enable BiDi)'
+        this.pages ? 'Download tracking not available in this Firefox version' : 'Not connected'
       );
     }
     return this.downloadEvents.getDownloads();
@@ -452,7 +431,7 @@ export class FirefoxClient {
   clearDownloads(): void {
     if (!this.downloadEvents) {
       throw new Error(
-        'Download tracking not available (requires a recent Firefox with the Remote Agent running to enable BiDi)'
+        this.pages ? 'Download tracking not available in this Firefox version' : 'Not connected'
       );
     }
     this.downloadEvents.clearDownloads();
@@ -611,7 +590,7 @@ export class FirefoxClient {
    */
   async setLogpoint(url: string, line: number, expression: string): Promise<string> {
     if (!this.debuggingEvents) {
-      throw new Error('Debugging events not available');
+      throw new Error('Not connected');
     }
     const result = await this.getBidi().sendCommand('moz:debugging.setBreakpoint', {
       location: { url, line },
@@ -626,7 +605,7 @@ export class FirefoxClient {
    */
   async removeLogpoint(logpointId: string): Promise<void> {
     if (!this.debuggingEvents) {
-      throw new Error('Debugging events not available');
+      throw new Error('Not connected');
     }
     await this.getBidi().sendCommand('moz:debugging.removeBreakpoint', {
       breakpoint: logpointId,
@@ -688,6 +667,7 @@ export class FirefoxClient {
     this.consoleEvents = null;
     this.networkEvents = null;
     this.debuggingEvents = null;
+    this.dialogEvents = null;
     this.downloadEvents = null;
     this.dom = null;
     this.pages = null;
