@@ -29,6 +29,19 @@ type FirefoxEventMap = {
 };
 type FirefoxEventName = keyof FirefoxEventMap;
 
+export function isUnsupportedEventError(
+  error: unknown,
+  events: readonly FirefoxEventName[]
+): boolean {
+  return (
+    error instanceof Error &&
+    events.some(
+      (event) =>
+        error.message === `BiDi error: "invalid argument": ${event} is not a valid event name`
+    )
+  );
+}
+
 /**
  * A non-hidden WebExtension as returned by webExtension.moz:listExtensions.
  * policy and sourceURL are only present when the Remote Agent has system access.
