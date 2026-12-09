@@ -241,15 +241,63 @@ describe('Tab selection and recovery', () => {
     return await firefox.getBidi().evaluate(context, 'document.visibilityState');
   }
 
-  it('should show the selected tab', async () => {
+  it('should show the selected tab when bringing it to front', async () => {
     const [first, second] = await openTabs(2);
     expect(await visibility(second)).toBe('visible');
 
-    await firefox.selectTab(0);
+    await firefox.selectTab(0, { bringToFront: true });
 
     expect(firefox.getCurrentContextId()).toBe(first);
     expect(await visibility(first)).toBe('visible');
     expect(await visibility(second)).toBe('hidden');
+  }, 20000);
+
+  it('should keep the visible tab when selecting another tab', async () => {
+    const [first, second] = await openTabs(2);
+
+    await firefox.selectTab(0);
+
+    expect(firefox.getCurrentContextId()).toBe(first);
+    expect(await visibility(first)).toBe('hidden');
+    expect(await visibility(second)).toBe('visible');
+  }, 20000);
+
+  it('should select a new background tab without showing it', async () => {
+    const [first] = await openTabs(1);
+
+    const index = await firefox.createNewPage(fixtureUrl('simple.html'), undefined, {
+      background: true,
+    });
+
+    const tab = firefox.getTabs()[index]?.actor;
+    assert(tab, 'the new tab is listed');
+    expect(firefox.getCurrentContextId()).toBe(tab);
+    expect(await visibility(tab)).toBe('hidden');
+    expect(await visibility(first)).toBe('visible');
+  }, 20000);
+
+  it('should keep the visible tab when closing the selected tab behind it', async () => {
+    const [first, , third] = await openTabs(3);
+    await firefox.selectTab(1);
+
+    await firefox.closeTab(1);
+
+    expect(firefox.getCurrentContextId()).toBe(first);
+    expect(firefox.getSelectedTabIdx()).toBe(0);
+    expect(await visibility(first)).toBe('hidden');
+    expect(await visibility(third)).toBe('visible');
+  }, 20000);
+
+  it('should keep the visible tab when the selected tab behind it was closed elsewhere', async () => {
+    const [first, second, third] = await openTabs(3);
+    await firefox.selectTab(1);
+    await firefox.sendBiDiCommand('browsingContext.close', { context: second });
+
+    expect(await firefox.ensureConnected()).toBe(true);
+
+    expect(firefox.getCurrentContextId()).toBe(first);
+    expect(await visibility(first)).toBe('hidden');
+    expect(await visibility(third)).toBe('visible');
   }, 20000);
 
   it('should keep the selection when closing another tab', async () => {

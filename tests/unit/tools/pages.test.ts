@@ -217,7 +217,9 @@ describe('Pages Tools', () => {
       const { handleNewPage } = await import('../../../src/tools/pages.js');
       await handleNewPage({ url: 'https://example.com', wait: ReadinessState.Complete });
 
-      expect(createNewPage).toHaveBeenCalledWith('https://example.com', 'complete');
+      expect(createNewPage).toHaveBeenCalledWith('https://example.com', 'complete', {
+        background: false,
+      });
     });
 
     it('rejects an unknown wait value instead of silently ignoring it', async () => {

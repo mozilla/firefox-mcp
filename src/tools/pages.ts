@@ -90,6 +90,11 @@ export const newPageTool = {
         description: 'Target URL',
       },
       wait: waitSchema,
+      background: {
+        type: 'boolean',
+        description:
+          'Open the tab in the background without bringing it to the front (default: false)',
+      },
     },
     required: ['url'],
   },
@@ -116,7 +121,8 @@ export const navigatePageTool = {
 
 export const selectPageTool = {
   name: 'select_page',
-  description: 'Select active tab by index, URL, or title. Index takes precedence.',
+  description:
+    'Select the tab that page tools act on, by index, URL, or title. Index takes precedence.',
   annotations: {
     readOnlyHint: false,
   },
@@ -134,6 +140,10 @@ export const selectPageTool = {
       title: {
         type: 'string',
         description: 'Title substring (case-insensitive)',
+      },
+      bringToFront: {
+        type: 'boolean',
+        description: 'Focus the tab and bring it to the front (default: false)',
       },
     },
     required: [],
@@ -204,7 +214,7 @@ export const handleListPages = defineToolHandler<typeof listPagesTool>(
 
 export const handleNewPage = defineToolHandler<typeof newPageTool>(
   async function handleNewPage(args): Promise<McpToolResponse> {
-    const { url, wait } = args;
+    const { url, wait, background } = args;
 
     assertNonJavascriptURL(url);
 
@@ -213,7 +223,7 @@ export const handleNewPage = defineToolHandler<typeof newPageTool>(
     const { getFirefox } = await import('../index.js');
     const firefox = await getFirefox();
 
-    const newIdx = await firefox.createNewPage(url, waitFor);
+    const newIdx = await firefox.createNewPage(url, waitFor, { background: background === true });
 
     return successResponse(`new page [${newIdx}] → ${url}${waitSuffix(waitFor)}`);
   }
@@ -248,7 +258,7 @@ export const handleNavigatePage = defineToolHandler<typeof navigatePageTool>(
 
 export const handleSelectPage = defineToolHandler<typeof selectPageTool>(
   async function handleSelectPage(args): Promise<McpToolResponse> {
-    const { pageIdx, url, title } = args;
+    const { pageIdx, url, title, bringToFront } = args;
 
     const { getFirefox } = await import('../index.js');
     const firefox = await getFirefox();
@@ -290,7 +300,7 @@ export const handleSelectPage = defineToolHandler<typeof selectPageTool>(
     }
 
     // Select the tab
-    await firefox.selectTab(selectedIdx);
+    await firefox.selectTab(selectedIdx, { bringToFront: bringToFront === true });
 
     return successResponse(`selected [${selectedIdx}]`);
   },
