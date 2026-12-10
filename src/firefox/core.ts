@@ -22,6 +22,7 @@ import { log, logDebug } from '../utils/logger.js';
 import { findFirefoxBinaryWindows } from './windows-binary.js';
 import { resolveProfilePath } from './profile.js';
 import { instancesDirs, logsDir } from '../utils/paths.js';
+import { getGeckoVersion } from '../utils/version.js';
 
 // ---------------------------------------------------------------------------
 // Geckodriver binary finder
@@ -527,8 +528,13 @@ export class FirefoxCore {
 
     // Retrieve the Firefox version from the returned capabilities.
     this.capabilities = await this.driver.getCapabilities();
-    this.firefoxVersion = (this.capabilities.get('browserVersion') as string) ?? null;
-    logDebug(`Browser version: ${this.firefoxVersion}`);
+    const browserName = this.capabilities.get('browserName') as string | undefined;
+    const browserVersion = this.capabilities.get('browserVersion') as string | undefined;
+    this.firefoxVersion = getGeckoVersion({
+      browserVersion,
+      userAgent: this.capabilities.get('userAgent') as string | undefined,
+    });
+    logDebug(`Browser: ${browserName} ${browserVersion}, Gecko version: ${this.firefoxVersion}`);
 
     // In connect-existing mode, geckodriver can attach to a Firefox that was
     // started with --marionette but without --remote-debugging-port. Marionette
@@ -604,7 +610,7 @@ export class FirefoxCore {
   }
 
   /**
-   * Get the current firefox version, as a string (eg "153.0a1")
+   * Get the Gecko version of the browser, as a string (eg "153.0a1")
    */
   getFirefoxVersion(): string | null {
     return this.firefoxVersion;

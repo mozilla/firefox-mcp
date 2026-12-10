@@ -27,6 +27,24 @@ export function compareVersions(versionA: string, versionB: string): number {
   return 0;
 }
 
+/**
+ * Get the Gecko version from the WebDriver session capabilities. Gecko-based
+ * browsers such as Zen report their own version as browserVersion, sometimes
+ * with browserName "firefox", so when its major version differs from the rv
+ * token of the user agent, use the rv token instead.
+ */
+export function getGeckoVersion(capabilities: {
+  browserVersion?: string;
+  userAgent?: string;
+}): string | null {
+  const { browserVersion, userAgent } = capabilities;
+  const rv = userAgent?.match(/rv:(\d+(?:\.\d+)*)/)?.[1];
+  if (rv && (!browserVersion || getMajorVersion(browserVersion) !== getMajorVersion(rv))) {
+    return rv;
+  }
+  return browserVersion ?? null;
+}
+
 export const MIN_SUPPORTED_FIREFOX_VERSION = '153';
 
 /**

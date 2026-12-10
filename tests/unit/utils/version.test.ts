@@ -3,7 +3,11 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { assertSupportedFirefoxVersion, compareVersions } from '../../../src/utils/version.js';
+import {
+  assertSupportedFirefoxVersion,
+  compareVersions,
+  getGeckoVersion,
+} from '../../../src/utils/version.js';
 
 describe('Version helpers', () => {
   describe('compareVersions', () => {
@@ -28,6 +32,31 @@ describe('Version helpers', () => {
     it('should throw on unparseable version string', () => {
       expect(() => compareVersions('', '153.0')).toThrow('Unable to parse Firefox version');
       expect(() => compareVersions('153.0', '')).toThrow('Unable to parse Firefox version');
+    });
+  });
+
+  describe('getGeckoVersion', () => {
+    const zenUserAgent =
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:161.0) Gecko/20100101 Firefox/161.0';
+
+    it('should return browserVersion when it matches the rv token', () => {
+      expect(
+        getGeckoVersion({
+          browserVersion: '153.0a1',
+          userAgent: 'Mozilla/5.0 (X11; Linux x86_64; rv:153.0) Gecko/20100101 Firefox/153.0',
+        })
+      ).toBe('153.0a1');
+    });
+    it('should return the rv token when browserVersion is the version of a Gecko-based browser', () => {
+      expect(getGeckoVersion({ browserVersion: '1.25.1b', userAgent: zenUserAgent })).toBe('161.0');
+      expect(getGeckoVersion({ userAgent: zenUserAgent })).toBe('161.0');
+    });
+    it('should fall back to browserVersion without an rv token', () => {
+      expect(getGeckoVersion({ browserVersion: '1.25t', userAgent: 'Custom' })).toBe('1.25t');
+      expect(getGeckoVersion({ browserVersion: '1.25t' })).toBe('1.25t');
+    });
+    it('should return null without any version', () => {
+      expect(getGeckoVersion({})).toBeNull();
     });
   });
 
