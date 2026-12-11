@@ -17,32 +17,13 @@ export interface ConsoleEventsOptions {
 
 export class ConsoleEvents {
   private consoleMessages: ConsoleMessage[] = [];
-  private subscribed = false;
-  private options: ConsoleEventsOptions;
+  private subscription: Promise<void> | null = null;
 
   constructor(
-    private bidi: BiDiFacade,
-    options: ConsoleEventsOptions = {}
+    private readonly bidi: BiDiFacade,
+    private readonly options: ConsoleEventsOptions = {}
   ) {
-    this.options = {
-      autoClearOnNavigate: false, // Changed default to false to preserve logs across tabs
-      ...options,
-    };
-  }
-
-  /**
-   * Subscribe to BiDi console events and navigation lifecycle
-   */
-  async subscribe(): Promise<void> {
-    if (this.subscribed) {
-      return;
-    }
-
-    await this.bidi.subscribe('log.entryAdded');
-
-    // Subscribe to navigation events for lifecycle hooks
-    await this.bidi.subscribe(['browsingContext.load', 'browsingContext.domContentLoaded']);
-
+    // Firefox can replay cached entries before session.subscribe returns.
     this.bidi.on('log.entryAdded', (entry) => {
       const message: ConsoleMessage = {
         level: entry.level || 'info',
@@ -55,14 +36,27 @@ export class ConsoleEvents {
       logDebug(`Console [${message.level}]: ${message.text}`);
     });
 
-    // Handle navigation lifecycle events
     if (this.options.autoClearOnNavigate) {
       this.bidi.on('browsingContext.load', () => this.clearMessages());
       this.bidi.on('browsingContext.domContentLoaded', () => this.clearMessages());
     }
+  }
 
-    this.subscribed = true;
-    logDebug('Console listener active with lifecycle hooks');
+  subscribe(): Promise<void> {
+    this.subscription ??= this.bidi
+      .subscribe(
+        this.options.autoClearOnNavigate
+          ? ['log.entryAdded', 'browsingContext.load', 'browsingContext.domContentLoaded']
+          : 'log.entryAdded'
+      )
+      .then(
+        () => logDebug('Console listener active'),
+        (error: unknown) => {
+          this.subscription = null;
+          throw error;
+        }
+      );
+    return this.subscription;
   }
 
   /**

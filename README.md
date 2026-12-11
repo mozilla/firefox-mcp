@@ -123,7 +123,7 @@ Then call tools like:
 - `take_snapshot` then `click_by_uid` / `fill_by_uid`
 - `list_network_requests` (always‑on capture), `get_network_request`
 - `list_downloads` (always‑on capture), `set_download_behavior`
-- `screenshot_page`, `list_console_messages`
+- `screenshot_page`, `list_console_messages` (starts capture on first use and may include cached messages)
 
 ## CLI options
 
