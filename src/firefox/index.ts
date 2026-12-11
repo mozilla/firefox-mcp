@@ -352,18 +352,22 @@ export class FirefoxClient {
     return await this.pages.refreshTabs();
   }
 
-  async selectTab(index: number): Promise<void> {
+  async selectTab(index: number, options?: { bringToFront?: boolean }): Promise<void> {
     if (!this.pages) {
       throw new Error('Not connected');
     }
-    return await this.pages.selectTab(index);
+    return await this.pages.selectTab(index, options);
   }
 
-  async createNewPage(url: string, wait?: BrowsingContext.ReadinessState): Promise<number> {
+  async createNewPage(
+    url: string,
+    wait?: BrowsingContext.ReadinessState,
+    options?: { background?: boolean }
+  ): Promise<number> {
     if (!this.pages) {
       throw new Error('Not connected');
     }
-    return await this.pages.createNewPage(url, wait);
+    return await this.pages.createNewPage(url, wait, options);
   }
 
   async closeTab(index: number): Promise<void> {
