@@ -45,7 +45,7 @@ export const restartFirefoxTool = {
           type: 'string',
         },
         description:
-          'New environment variables in KEY=VALUE format (optional, e.g., ["MOZ_LOG=HTMLMediaElement:5", "MOZ_LOG_FILE=/tmp/ff.log"])',
+          'New environment variables in KEY=VALUE format (optional, e.g., ["MOZ_LOG=HTMLMediaElement:5", "MOZ_LOG_FILE=/tmp/ff.log"]). When given, they replace all variables set by the CLI args and previous restart_firefox calls, so include any that should be kept.',
       },
       headless: {
         type: 'boolean',
@@ -73,6 +73,12 @@ export const handleRestartFirefox = defineToolHandler<typeof restartFirefoxTool>
 
   const { args, getFirefoxIfRunning, getLaunchOptions, resetFirefox, updateLaunchOptions } =
     await import('../index.js');
+
+  // This tool is designed to be robust and never get stuck:
+  // - Handles disconnected Firefox gracefully (resets stale reference)
+  // - Handles close() errors (we're restarting anyway)
+  // - Works both as initial start and restart
+  // - Always leaves system in a clean state for next tool call
 
   // Parse new environment variables
   let newEnv: Record<string, string> | undefined;

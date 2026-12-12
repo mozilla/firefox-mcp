@@ -491,7 +491,7 @@ Parameters:
 
 - `firefoxPath` (string, optional) - New Firefox binary path (optional, keeps current if not specified)
 - `profilePath` (string, optional) - Firefox profile path (optional, keeps current if not specified)
-- `env` (array of string, optional) - New environment variables in KEY=VALUE format (optional, e.g., ["MOZ_LOG=HTMLMediaElement:5", "MOZ_LOG_FILE=/tmp/ff.log"])
+- `env` (array of string, optional) - New environment variables in KEY=VALUE format (optional, e.g., ["MOZ_LOG=HTMLMediaElement:5", "MOZ_LOG_FILE=/tmp/ff.log"]). When given, they replace all variables set by the CLI args and previous restart_firefox calls, so include any that should be kept.
 - `headless` (boolean, optional) - Run in headless mode (optional, keeps current if not specified)
 - `startUrl` (string, optional) - URL to navigate to after restart (optional, uses about:blank if not specified)
 - `prefs` (object, optional) - Firefox preferences to set at startup. Values are auto-typed: true/false become booleans, integers become numbers, everything else is a string.
