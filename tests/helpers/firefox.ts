@@ -23,7 +23,12 @@ export async function createTestFirefox(
   };
 
   const firefox = new FirefoxClient(defaultOptions);
-  await firefox.connect();
+  try {
+    await firefox.connect();
+  } catch (error) {
+    await closeFirefox(firefox);
+    throw error;
+  }
   return firefox;
 }
 
