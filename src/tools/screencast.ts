@@ -41,7 +41,7 @@ export const screencastStartTool = {
       context: {
         type: 'string',
         description:
-          'Id of the top-level browsing context to record. Defaults to the currently selected page.',
+          'Id of the top-level browsing context to record. Defaults to the browsing context targeted by MCP tools.',
       },
       frameRate: {
         type: 'integer',

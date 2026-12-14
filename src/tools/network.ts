@@ -138,7 +138,7 @@ export const getNetworkRequestTool = {
 export const setNetworkCacheTool = {
   name: 'set_network_cache',
   description:
-    "Control the HTTP cache. Use behavior='bypass' so every request goes to the network — useful for performance measurement and for verifying a change that a cached asset would otherwise hide. Applies to the currently selected tab unless scope='global'. Persists until set back to 'default' or Firefox shuts down.",
+    "Control the HTTP cache. Use behavior='bypass' so every request goes to the network — useful for performance measurement and for verifying a change that a cached asset would otherwise hide. Applies to the tab targeted by MCP tools unless scope='global'. Persists until set back to 'default' or Firefox shuts down.",
   annotations: {
     readOnlyHint: false,
   },
@@ -153,7 +153,8 @@ export const setNetworkCacheTool = {
       scope: {
         type: 'string',
         enum: ['tab', 'global'],
-        description: "'tab' (default) applies to the selected tab; 'global' applies browser-wide",
+        description:
+          "'tab' (default) applies to the tab targeted by MCP tools; 'global' applies browser-wide",
       },
     },
     required: ['behavior'],
@@ -604,7 +605,7 @@ export const handleSetNetworkCache = defineToolHandler<typeof setNetworkCacheToo
     await firefox.setCacheBehavior(behavior, { global: isGlobal });
 
     return successResponse(
-      `cache ${behavior} (${isGlobal ? 'all tabs' : 'selected tab'})` +
+      `cache ${behavior} (${isGlobal ? 'all tabs' : 'MCP target tab'})` +
         (behavior === 'bypass' ? " — set behavior='default' to restore caching" : '')
     );
   },

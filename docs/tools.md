@@ -84,7 +84,7 @@ Open, navigate, select, and close pages.
 
 _Read-only._
 
-List open tabs (index, title, URL). Selected tab is marked.
+List open tabs (index, title, URL). The tab targeted by MCP tools is marked with >.
 
 No parameters.
 
@@ -99,7 +99,7 @@ Parameters:
 
 ### `navigate_page`
 
-Navigate selected tab to URL.
+Navigate the browsing context targeted by MCP tools to a URL.
 
 Parameters:
 
@@ -108,7 +108,7 @@ Parameters:
 
 ### `select_page`
 
-Select active tab by index, URL, or title. Index takes precedence.
+Select and activate a tab for subsequent MCP tool calls by index, URL, or title. Index takes precedence.
 
 Parameters:
 
@@ -304,12 +304,12 @@ Parameters:
 
 ### `set_network_cache`
 
-Control the HTTP cache. Use behavior='bypass' so every request goes to the network — useful for performance measurement and for verifying a change that a cached asset would otherwise hide. Applies to the currently selected tab unless scope='global'. Persists until set back to 'default' or Firefox shuts down.
+Control the HTTP cache. Use behavior='bypass' so every request goes to the network — useful for performance measurement and for verifying a change that a cached asset would otherwise hide. Applies to the tab targeted by MCP tools unless scope='global'. Persists until set back to 'default' or Firefox shuts down.
 
 Parameters:
 
 - `behavior` (`default` | `bypass`, required) - 'bypass' to skip the cache, 'default' to restore normal caching
-- `scope` (`tab` | `global`, optional) - 'tab' (default) applies to the selected tab; 'global' applies browser-wide
+- `scope` (`tab` | `global`, optional) - 'tab' (default) applies to the tab targeted by MCP tools; 'global' applies browser-wide
 
 ## console
 
@@ -440,7 +440,7 @@ Parameters:
 
 ### `set_viewport_size`
 
-Set viewport dimensions in pixels. Applies to the selected tab only.
+Set viewport dimensions in pixels. Applies to the tab targeted by MCP tools only.
 
 Parameters:
 
@@ -574,7 +574,7 @@ Start recording a screencast (video) of the current page viewport, saving the ou
 
 Parameters:
 
-- `context` (string, optional) - Id of the top-level browsing context to record. Defaults to the currently selected page.
+- `context` (string, optional) - Id of the top-level browsing context to record. Defaults to the browsing context targeted by MCP tools.
 - `frameRate` (integer, optional) - Target frame rate of the recording, in frames per second.
 - `width` (integer, optional) - Width of the recorded video in pixels. Defaults to the viewport width.
 - `height` (integer, optional) - Height of the recorded video in pixels. Defaults to the viewport height.
@@ -701,7 +701,7 @@ No parameters.
 
 ### `select_privileged_context`
 
-Select a privileged browsing context by ID. Requires MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1 env var.
+Select a privileged browsing context by ID for subsequent MCP tool calls. Requires MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1 env var.
 
 Parameters:
 

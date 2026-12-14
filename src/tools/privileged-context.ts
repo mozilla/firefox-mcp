@@ -26,7 +26,7 @@ export const listPrivilegedContextsTool = {
 export const selectPrivilegedContextTool = {
   name: 'select_privileged_context',
   description:
-    'Select a privileged browsing context by ID. Requires MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1 env var.',
+    'Select a privileged browsing context by ID for subsequent MCP tool calls. Requires MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1 env var.',
   annotations: {
     readOnlyHint: false,
   },
@@ -134,7 +134,7 @@ export const handleSelectPrivilegedContext = defineToolHandler<typeof selectPriv
 
     await withSystemAccess(() => firefox.selectPrivilegedContext(contextId));
 
-    return successResponse(`Switched to privileged context: ${contextId}`);
+    return successResponse(`MCP target: privileged context ${contextId}`);
   },
   false
 );
