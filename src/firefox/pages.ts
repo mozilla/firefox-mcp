@@ -301,10 +301,12 @@ export class PageManagement {
   /**
    * Select tab by index
    */
-  async selectTab(index: number): Promise<void> {
+  async selectTab(index: number, options: { bringToFront?: boolean } = {}): Promise<void> {
     const context = this.cachedTabs[index]?.actor;
     if (context) {
-      await this.bidi.sendCommand('browsingContext.activate', { context });
+      if (options.bringToFront) {
+        await this.bidi.sendCommand('browsingContext.activate', { context });
+      }
       this.#select(context);
       this.cachedSelectedIdx = index;
     }
@@ -313,9 +315,14 @@ export class PageManagement {
   /**
    * Create new page (tab)
    */
-  async createNewPage(url: string, waitOverride?: BrowsingContext.ReadinessState): Promise<number> {
+  async createNewPage(
+    url: string,
+    waitOverride?: BrowsingContext.ReadinessState,
+    options: { background?: boolean } = {}
+  ): Promise<number> {
     const { context } = await this.bidi.sendCommand('browsingContext.create', {
       type: CreateType.Tab,
+      background: options.background,
     });
     this.#select(context);
     await this.navigate(url, waitOverride);
@@ -342,7 +349,6 @@ export class PageManagement {
       }
       const next = this.cachedTabs[0]?.actor;
       if (next) {
-        await this.bidi.sendCommand('browsingContext.activate', { context: next });
         this.#select(next);
         this.cachedSelectedIdx = 0;
       }
@@ -410,7 +416,6 @@ export class PageManagement {
       let next = contexts[0]?.context;
       if (next) {
         logDebug('Switching to the first tab');
-        await this.bidi.sendCommand('browsingContext.activate', { context: next });
       } else {
         logDebug('All tabs have been closed, switching to a new tab');
         next = (await this.bidi.sendCommand('browsingContext.create', { type: CreateType.Tab }))

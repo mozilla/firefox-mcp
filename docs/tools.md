@@ -96,6 +96,7 @@ Parameters:
 
 - `url` (string, required) - Target URL
 - `wait` (`none` | `interactive` | `complete`, optional) - When to return: 'none' (navigation started), 'interactive' (DOMContentLoaded), 'complete' (load event fired, including subresources). Omit for the default: 'interactive' for http/https/data/blob/file, 'none' for other schemes. Use 'complete' when the page must be fully loaded, e.g. before stopping a performance recording.
+- `background` (boolean, optional) - Open the tab in the background without bringing it to the front (default: false)
 
 ### `navigate_page`
 
@@ -108,13 +109,14 @@ Parameters:
 
 ### `select_page`
 
-Select active tab by index, URL, or title. Index takes precedence.
+Select the tab that page tools act on, by index, URL, or title. Index takes precedence.
 
 Parameters:
 
 - `pageIdx` (number, optional) - Tab index (0-based, most reliable)
 - `url` (string, optional) - URL substring (case-insensitive)
 - `title` (string, optional) - Title substring (case-insensitive)
+- `bringToFront` (boolean, optional) - Focus the tab and bring it to the front (default: false)
 
 ### `close_page`
 
