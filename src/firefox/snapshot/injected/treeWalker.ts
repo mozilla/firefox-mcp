@@ -165,7 +165,8 @@ export function walkTree(
     const inputType = tag === 'input' ? (el as HTMLInputElement).type : undefined;
     const isToggle = inputType === 'checkbox' || inputType === 'radio';
     const valueAttr = inputType === 'password' ? undefined : (htmlEl as any).value;
-    const hrefAttr = (htmlEl as any).href;
+    const href = (el as Element & { href?: string | SVGAnimatedString }).href;
+    const hrefAttr = typeof href === 'string' ? href : href?.baseVal;
     const srcAttr = (htmlEl as any).src;
     const ariaAttr = getAriaAttributes(el);
     const computedAttr = getComputedProperties(el);
