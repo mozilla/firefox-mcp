@@ -41,6 +41,16 @@ describe('Snapshot Integration Tests', () => {
     expect(snapshot.text.length).toBeGreaterThan(0);
   }, 10000);
 
+  it('should return the href of an SVG use element as a string', async () => {
+    const html = '<svg><defs><circle id="dot" r="4"/></defs><use href="#dot"/></svg>';
+    await firefox.navigate(`data:text/html,${encodeURIComponent(html)}`);
+
+    const { json, text } = await firefox.takeSnapshot({ includeAll: true });
+
+    expect(findNodeInSnapshot(json.root, (node) => node.tag === 'use')?.href).toBe('#dot');
+    expect(text).toContain('href="#dot"');
+  }, 10000);
+
   it('should resolve UID to selector', async () => {
     const fixturePath = fixtureUrl('simple.html');
     await firefox.navigate(fixturePath);
