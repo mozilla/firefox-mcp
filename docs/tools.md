@@ -71,7 +71,7 @@ accepted paths.
 - [profiler](#profiler): Start, stop, and query the performance profiler.
 - [screencast](#screencast): Record screencasts of the page viewport (Firefox 154+).
 - [script](#script): Evaluate arbitrary JavaScript in the page context.
-- [debugging](#debugging): Inspect scripts and set logpoints (Firefox 153+).
+- [debugging](#debugging): Inspect scripts and set logpoints.
 - [prefs](#prefs): Get and set Firefox preferences.
 - [privileged](#privileged): Access privileged ("chrome") browsing contexts.
 - [bidi](#bidi): Send raw WebDriver BiDi commands.
@@ -253,7 +253,7 @@ Parameters:
 
 ### `type_text`
 
-Type text key by key into the focused element, optionally followed by a key such as Enter. Use fill_by_uid to set the value of a known input; use this for elements that only react to real typing, such as autocomplete fields and rich text editors.
+Type text key by key into the focused element, optionally followed by a key such as Enter. Use fill_by_uid to set the value of a known input; use this for elements that only react to real typing, such as autocomplete fields and rich text editors. Reports the element that has focus afterwards, with its value.
 
 Parameters:
 
@@ -491,7 +491,7 @@ Parameters:
 
 - `firefoxPath` (string, optional) - New Firefox binary path (optional, keeps current if not specified)
 - `profilePath` (string, optional) - Firefox profile path (optional, keeps current if not specified)
-- `env` (array of string, optional) - New environment variables in KEY=VALUE format (optional, e.g., ["MOZ_LOG=HTMLMediaElement:5", "MOZ_LOG_FILE=/tmp/ff.log"])
+- `env` (array of string, optional) - New environment variables in KEY=VALUE format (optional, e.g., ["MOZ_LOG=HTMLMediaElement:5", "MOZ_LOG_FILE=/tmp/ff.log"]). When given, they replace all variables set by the CLI args and previous restart_firefox calls, so include any that should be kept.
 - `headless` (boolean, optional) - Run in headless mode (optional, keeps current if not specified)
 - `startUrl` (string, optional) - URL to navigate to after restart (optional, uses about:blank if not specified)
 - `prefs` (object, optional) - Firefox preferences to set at startup. Values are auto-typed: true/false become booleans, integers become numbers, everything else is a string.
@@ -607,11 +607,11 @@ Parameters:
 
 ## debugging
 
-Inspect scripts and set logpoints (Firefox 153+).
+Inspect scripts and set logpoints.
 
 ### `enable_debugger`
 
-Enable the JS debugger for the current page. Required before set_logpoint works. Requires Firefox 153+.
+Enable the JS debugger for the current page. Required before set_logpoint works.
 
 No parameters.
 

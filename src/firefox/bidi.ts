@@ -29,19 +29,6 @@ type FirefoxEventMap = {
 };
 type FirefoxEventName = keyof FirefoxEventMap;
 
-export function isUnsupportedEventError(
-  error: unknown,
-  events: readonly FirefoxEventName[]
-): boolean {
-  return (
-    error instanceof Error &&
-    events.some(
-      (event) =>
-        error.message === `BiDi error: "invalid argument": ${event} is not a valid event name`
-    )
-  );
-}
-
 /**
  * A non-hidden WebExtension as returned by webExtension.moz:listExtensions.
  * policy and sourceURL are only present when the Remote Agent has system access.
@@ -330,7 +317,7 @@ export class BiDiFacade extends EventEmitter<FirefoxEventMap> {
   /**
    * Wait for WebSocket to be in OPEN state
    */
-  private async waitForWebSocketOpen(ws: any, timeout: number = 5000): Promise<void> {
+  private async waitForWebSocketOpen(ws: any, timeout: number = 30000): Promise<void> {
     // Already open
     if (ws.readyState === 1) {
       return;

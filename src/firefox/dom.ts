@@ -155,6 +155,13 @@ function comboKeyActions({ modifiers, key }: KeyCombo): Input.KeySourceAction[] 
   return actions;
 }
 
+export interface FocusedElement {
+  /** Local name of the focused element, or "none" */
+  tag: string;
+  /** Current value, for elements that have one, such as inputs and textareas */
+  value?: string;
+}
+
 export interface WaitForOptions {
   /** CSS selector of an element that has to be visible */
   selector?: string | undefined;
@@ -582,6 +589,35 @@ export class DomInteractions {
   }
 
   /**
+   * Describe the element that has keyboard focus in the given context, looking
+   * into open shadow roots and same-origin iframes. The value of password inputs
+   * is left out.
+   */
+  async getFocusedElement(context: BrowsingContext.BrowsingContext): Promise<FocusedElement> {
+    return await this.bidi.callFunction<FocusedElement>(
+      context,
+      `() => {
+        let el = document.activeElement;
+        while (el) {
+          const inner = el.shadowRoot?.activeElement ?? el.contentDocument?.activeElement;
+          if (!inner) {
+            break;
+          }
+          el = inner;
+        }
+        if (!el) {
+          return { tag: 'none' };
+        }
+        const hasValue = ['input', 'textarea', 'select'].includes(el.localName);
+        return hasValue && el.type !== 'password'
+          ? { tag: el.localName, value: el.value }
+          : { tag: el.localName };
+      }`,
+      []
+    );
+  }
+
+  /**
    * Focus the element for the provided uid. Throws if the element cannot be
    * focused.
    */
@@ -595,7 +631,7 @@ export class DomInteractions {
     );
     if (!focused) {
       throw new Error(
-        `pressKey: uid ${uid} cannot receive keyboard focus. Target a focusable element, or omit uid to send the key to the currently focused element.`
+        `uid ${uid} cannot receive keyboard focus. Target a focusable element, or omit uid to send keys to the currently focused element.`
       );
     }
   }

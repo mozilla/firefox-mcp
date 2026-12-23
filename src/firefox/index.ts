@@ -6,12 +6,7 @@ import type { FirefoxLaunchOptions, ConsoleMessage, LogpointResult } from './typ
 import type { Capabilities } from 'selenium-webdriver';
 import type { Browser, BrowsingContext, Network } from 'webdriver-bidi-protocol';
 import { FirefoxCore } from './core.js';
-import {
-  BiDiFacade,
-  isUnsupportedEventError,
-  ReadinessState,
-  type FirefoxExtension,
-} from './bidi.js';
+import { BiDiFacade, ReadinessState, type FirefoxExtension } from './bidi.js';
 import { listExtensions, type ListExtensionsFilters } from './webextension.js';
 import { log, logDebug } from '../utils/logger.js';
 import {
@@ -22,11 +17,12 @@ import {
   DialogEvents,
 } from './events/index.js';
 import type { NetworkBodyResult } from './events/network.js';
-import { DomInteractions, type WaitForOptions } from './dom.js';
+import { DomInteractions, type FocusedElement, type WaitForOptions } from './dom.js';
 import { PageManagement } from './pages.js';
 import { CacheManagement, type CacheBehavior } from './cache.js';
 import { SnapshotManager, type Snapshot, type SnapshotOptions } from './snapshot/index.js';
 import type { ResolvedElement } from './snapshot/resolver.js';
+import { assertSupportedFirefoxVersion } from '../utils/version.js';
 
 /**
  * Main Firefox Client facade
@@ -56,6 +52,41 @@ export class FirefoxClient {
     return this.bidi;
   }
 
+  private getConsoleEvents(): ConsoleEvents {
+    if (!this.consoleEvents) {
+      throw new Error('Not connected');
+    }
+    return this.consoleEvents;
+  }
+
+  private getNetworkEvents(): NetworkEvents {
+    if (!this.networkEvents) {
+      throw new Error('Not connected');
+    }
+    return this.networkEvents;
+  }
+
+  private getDebuggingEvents(): DebuggingEvents {
+    if (!this.debuggingEvents) {
+      throw new Error('Not connected');
+    }
+    return this.debuggingEvents;
+  }
+
+  private getDialogEvents(): DialogEvents {
+    if (!this.dialogEvents) {
+      throw new Error('Not connected');
+    }
+    return this.dialogEvents;
+  }
+
+  private getDownloadEvents(): DownloadEvents {
+    if (!this.downloadEvents) {
+      throw new Error('Not connected');
+    }
+    return this.downloadEvents;
+  }
+
   private getDom(): DomInteractions {
     if (!this.dom) {
       throw new Error('Not connected');
@@ -82,7 +113,9 @@ export class FirefoxClient {
    * Connect and initialize all modules
    */
   async connect(): Promise<void> {
-    this.bidi = new BiDiFacade(await this.core.connect());
+    const driver = await this.core.connect();
+    assertSupportedFirefoxVersion(this.core.getFirefoxVersion());
+    this.bidi = new BiDiFacade(driver);
     // Firefox creates a dedicated user context for sessions started at runtime,
     // and reports it with this capability.
     const userContext = this.core.getCapabilities().get('moz:userContext') as string | undefined;
@@ -114,20 +147,7 @@ export class FirefoxClient {
     await this.dialogEvents.subscribe();
 
     this.downloadEvents = new DownloadEvents(this.bidi);
-    try {
-      await this.downloadEvents.subscribe();
-    } catch (error) {
-      if (
-        !isUnsupportedEventError(error, [
-          'browsingContext.downloadWillBegin',
-          'browsingContext.downloadEnd',
-        ])
-      ) {
-        throw error;
-      }
-      logDebug('Download events not supported by this Firefox version');
-      this.downloadEvents = null;
-    }
+    await this.downloadEvents.subscribe();
 
     // Initialize DOM with UID resolver callback
     this.dom = new DomInteractions(
@@ -209,22 +229,20 @@ export class FirefoxClient {
     return await this.getDom().typeText(this.getContext(), text, options);
   }
 
+  async getFocusedElement(): Promise<FocusedElement> {
+    return await this.getDom().getFocusedElement(this.getContext());
+  }
+
   // ============================================================================
   // Console
   // ============================================================================
 
   async getConsoleMessages(): Promise<ConsoleMessage[]> {
-    if (!this.consoleEvents) {
-      throw new Error('Not connected');
-    }
-    return this.consoleEvents.getMessages();
+    return this.getConsoleEvents().getMessages();
   }
 
   clearConsoleMessages(): void {
-    if (!this.consoleEvents) {
-      throw new Error('Not connected');
-    }
-    this.consoleEvents.clearMessages();
+    this.getConsoleEvents().clearMessages();
   }
 
   // ============================================================================
@@ -263,10 +281,7 @@ export class FirefoxClient {
     fn: () => Promise<T>,
     dialogOpenedResponse: (dialog: BrowsingContext.UserPromptOpenedParameters) => T
   ) {
-    if (!this.dialogEvents) {
-      throw new Error('Not connected');
-    }
-    return await this.dialogEvents.raceAgainstDialogOpened(
+    return await this.getDialogEvents().raceAgainstDialogOpened(
       fn,
       () => this.getCurrentContextId(),
       dialogOpenedResponse
@@ -274,10 +289,7 @@ export class FirefoxClient {
   }
 
   getCurrentDialog() {
-    if (!this.dialogEvents) {
-      throw new Error('Not connected');
-    }
-    return this.dialogEvents.getDialog(this.getContext());
+    return this.getDialogEvents().getDialog(this.getContext());
   }
 
   async getPagesWithDialogs(): Promise<
@@ -288,8 +300,11 @@ export class FirefoxClient {
       dialog: BrowsingContext.UserPromptOpenedParameters;
     }>
   > {
-    const dialogEvents = this.dialogEvents;
-    if (!this.pages || !dialogEvents?.hasDialogs()) {
+    if (!this.pages) {
+      return [];
+    }
+    const dialogEvents = this.getDialogEvents();
+    if (!dialogEvents.hasDialogs()) {
       return [];
     }
     await this.pages.refreshTabs();
@@ -367,31 +382,19 @@ export class FirefoxClient {
   }
 
   async startNetworkMonitoring(): Promise<void> {
-    if (!this.networkEvents) {
-      throw new Error('Not connected');
-    }
-    this.networkEvents.startMonitoring();
+    this.getNetworkEvents().startMonitoring();
   }
 
   async stopNetworkMonitoring(): Promise<void> {
-    if (!this.networkEvents) {
-      throw new Error('Not connected');
-    }
-    this.networkEvents.stopMonitoring();
+    this.getNetworkEvents().stopMonitoring();
   }
 
   async getNetworkRequests(): Promise<any[]> {
-    if (!this.networkEvents) {
-      throw new Error('Not connected');
-    }
-    return this.networkEvents.getRequests();
+    return this.getNetworkEvents().getRequests();
   }
 
   clearNetworkRequests(): void {
-    if (!this.networkEvents) {
-      throw new Error('Not connected');
-    }
-    this.networkEvents.clearRequests();
+    this.getNetworkEvents().clearRequests();
   }
 
   /**
@@ -402,10 +405,7 @@ export class FirefoxClient {
     requestId: string,
     dataType: Network.DataType
   ): Promise<NetworkBodyResult> {
-    if (!this.networkEvents) {
-      throw new Error('Not connected');
-    }
-    return this.networkEvents.fetchBody(requestId, dataType);
+    return this.getNetworkEvents().fetchBody(requestId, dataType);
   }
 
   // ============================================================================
@@ -413,21 +413,11 @@ export class FirefoxClient {
   // ============================================================================
 
   getDownloads(): any[] {
-    if (!this.downloadEvents) {
-      throw new Error(
-        this.pages ? 'Download tracking not available in this Firefox version' : 'Not connected'
-      );
-    }
-    return this.downloadEvents.getDownloads();
+    return this.getDownloadEvents().getDownloads();
   }
 
   clearDownloads(): void {
-    if (!this.downloadEvents) {
-      throw new Error(
-        this.pages ? 'Download tracking not available in this Firefox version' : 'Not connected'
-      );
-    }
-    this.downloadEvents.clearDownloads();
+    this.getDownloadEvents().clearDownloads();
   }
 
   /**
@@ -582,14 +572,12 @@ export class FirefoxClient {
    * @internal
    */
   async setLogpoint(url: string, line: number, expression: string): Promise<string> {
-    if (!this.debuggingEvents) {
-      throw new Error('Not connected');
-    }
+    const debuggingEvents = this.getDebuggingEvents();
     const result = await this.getBidi().sendCommand('moz:debugging.setBreakpoint', {
       location: { url, line },
     });
     const logpointId = result.breakpoint;
-    this.debuggingEvents.addLogpoint(logpointId, url, line, expression);
+    debuggingEvents.addLogpoint(logpointId, url, line, expression);
     return logpointId;
   }
 
@@ -597,23 +585,18 @@ export class FirefoxClient {
    * @internal
    */
   async removeLogpoint(logpointId: string): Promise<void> {
-    if (!this.debuggingEvents) {
-      throw new Error('Not connected');
-    }
+    const debuggingEvents = this.getDebuggingEvents();
     await this.getBidi().sendCommand('moz:debugging.removeBreakpoint', {
       breakpoint: logpointId,
     });
-    this.debuggingEvents.removeLogpoint(logpointId);
+    debuggingEvents.removeLogpoint(logpointId);
   }
 
   /**
    * @internal
    */
   getLogpointResults(logpointId: string): LogpointResult[] | null {
-    if (!this.debuggingEvents) {
-      return null;
-    }
-    return this.debuggingEvents.getLogpointResults(logpointId);
+    return this.getDebuggingEvents().getLogpointResults(logpointId);
   }
 
   /**

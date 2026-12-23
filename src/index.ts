@@ -34,7 +34,8 @@ export let args = {} as Args;
 
 // Global context (lazy initialized on first tool call)
 let firefox: FirefoxDevTools | null = null;
-let nextLaunchOptions: FirefoxLaunchOptions | null = null;
+// Built from the CLI args on first use; restart_firefox merges its changes into it.
+let launchOptions: FirefoxLaunchOptions | null = null;
 let existingFirefoxReconnectOptions: FirefoxLaunchOptions | null = null;
 // Warning generated during Firefox startup, surfaced in the first tool response.
 let pendingWarning: string | null = null;
@@ -57,13 +58,60 @@ export async function resetFirefox(): Promise<void> {
 }
 
 /**
- * Set options for the next Firefox launch
- * Used by restart_firefox tool to change configuration
+ * Launch options used for every Firefox start, built from the CLI args.
  */
-export function setNextLaunchOptions(options: FirefoxLaunchOptions): void {
-  nextLaunchOptions = options;
+export function getLaunchOptions(): FirefoxLaunchOptions {
+  launchOptions ??= launchOptionsFromArgs();
+  return launchOptions;
+}
+
+/**
+ * Merge changes into the launch options used for the next Firefox starts.
+ * Used by restart_firefox to change the configuration.
+ */
+export function updateLaunchOptions(changes: Partial<FirefoxLaunchOptions>): void {
+  launchOptions = { ...getLaunchOptions(), ...changes };
   existingFirefoxReconnectOptions = null;
-  log('Next launch options updated');
+  log('Launch options updated');
+}
+
+function launchOptionsFromArgs(): FirefoxLaunchOptions {
+  // Parse environment variables from CLI args (format: KEY=VALUE)
+  let envVars: Record<string, string> | undefined;
+  if (args.env && Array.isArray(args.env) && args.env.length > 0) {
+    envVars = {};
+    for (const envStr of args.env as string[]) {
+      const [key, ...valueParts] = envStr.split('=');
+      if (key && valueParts.length > 0) {
+        envVars[key] = valueParts.join('=');
+      }
+    }
+  }
+
+  // Parse preferences from CLI args
+  const prefValues = parsePrefs(args.pref);
+  const prefs = Object.keys(prefValues).length > 0 ? prefValues : undefined;
+
+  return {
+    firefoxPath: args.firefoxPath ?? undefined,
+    headless: args.headless,
+    profilePath:
+      args.profilePath ?? (args.autoProfile ? defaultProfileDir(args.firefoxPath) : undefined),
+    viewport: args.viewport ?? undefined,
+    args: (args.firefoxArg as string[] | undefined) ?? undefined,
+    startUrl: args.startUrl ?? undefined,
+    acceptInsecureCerts: args.acceptInsecureCerts,
+    connectExisting: args.connectExisting,
+    marionettePort: args.marionettePort,
+    lookupMarionettePort: args.lookupMarionettePort,
+    env: envVars,
+    logFile: args.outputFile ?? undefined,
+    prefs,
+    androidDevice: args.androidDevice ?? undefined,
+    androidPackage: args.androidPackage ?? undefined,
+    androidWipeAppData: args.androidWipeAppData,
+    captureNetworkBodies: !args.disableNetworkBodyCollection,
+  };
 }
 
 /**
@@ -96,52 +144,11 @@ export async function getFirefox(): Promise<FirefoxDevTools> {
   log('Initializing Firefox DevTools connection...');
 
   let options: FirefoxLaunchOptions;
-
-  // Use nextLaunchOptions if set (from restart_firefox tool)
-  if (nextLaunchOptions) {
-    options = nextLaunchOptions;
-    nextLaunchOptions = null; // Clear after use
-    log('Using custom launch options from restart_firefox');
-  } else if (existingFirefoxReconnectOptions) {
+  if (existingFirefoxReconnectOptions) {
     options = existingFirefoxReconnectOptions;
     log('Reconnecting to the previous existing Firefox target');
   } else {
-    // Parse environment variables from CLI args (format: KEY=VALUE)
-    let envVars: Record<string, string> | undefined;
-    if (args.env && Array.isArray(args.env) && args.env.length > 0) {
-      envVars = {};
-      for (const envStr of args.env as string[]) {
-        const [key, ...valueParts] = envStr.split('=');
-        if (key && valueParts.length > 0) {
-          envVars[key] = valueParts.join('=');
-        }
-      }
-    }
-
-    // Parse preferences from CLI args
-    const prefValues = parsePrefs(args.pref);
-    const prefs = Object.keys(prefValues).length > 0 ? prefValues : undefined;
-
-    options = {
-      firefoxPath: args.firefoxPath ?? undefined,
-      headless: args.headless,
-      profilePath:
-        args.profilePath ?? (args.autoProfile ? defaultProfileDir(args.firefoxPath) : undefined),
-      viewport: args.viewport ?? undefined,
-      args: (args.firefoxArg as string[] | undefined) ?? undefined,
-      startUrl: args.startUrl ?? undefined,
-      acceptInsecureCerts: args.acceptInsecureCerts,
-      connectExisting: args.connectExisting,
-      marionettePort: args.marionettePort,
-      lookupMarionettePort: args.lookupMarionettePort,
-      env: envVars,
-      logFile: args.outputFile ?? undefined,
-      prefs,
-      androidDevice: args.androidDevice ?? undefined,
-      androidPackage: args.androidPackage ?? undefined,
-      androidWipeAppData: args.androidWipeAppData,
-      captureNetworkBodies: !args.disableNetworkBodyCollection,
-    };
+    options = { ...getLaunchOptions() };
   }
 
   firefox = new FirefoxDevTools(options);

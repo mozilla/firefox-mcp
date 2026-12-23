@@ -4,18 +4,33 @@ import type { FirefoxClient } from '@/firefox/index.js';
 import { BiDiTimeoutError } from '@/utils/errors.js';
 import { closeFirefox, createTestFirefox } from '../../helpers/firefox.js';
 
+const timeout = () => new BiDiTimeoutError('session.subscribe');
+
 describe('Firefox startup', () => {
   it.each([
-    ['console', 'log.entryAdded'],
-    ['network', 'network.beforeRequestSent'],
-    ['debugging', 'moz:debugging.paused'],
-    ['dialog', 'browsingContext.userPromptOpened'],
-    ['download', 'browsingContext.downloadWillBegin'],
+    ['console timeout', 'log.entryAdded', timeout],
+    ['network timeout', 'network.beforeRequestSent', timeout],
+    ['debugging timeout', 'moz:debugging.paused', timeout],
+    ['dialog timeout', 'browsingContext.userPromptOpened', timeout],
+    ['download timeout', 'browsingContext.downloadWillBegin', timeout],
+    [
+      'unsupported download event',
+      'browsingContext.downloadWillBegin',
+      () =>
+        new Error(
+          'BiDi error: "invalid argument": browsingContext.downloadWillBegin is not a valid event name'
+        ),
+    ],
+    [
+      'missing debugging module',
+      'moz:debugging.paused',
+      () => new Error('BiDi error: "invalid argument": Module moz:debugging does not exist'),
+    ],
   ] as const)(
-    'rejects startup if the %s event subscription times out',
-    async (_name, event) => {
-      const error = new BiDiTimeoutError('session.subscribe');
-      const originalSubscribe = BiDiFacade.prototype.subscribe;
+    'rejects startup for a %s subscription error',
+    async (_name, event, createError) => {
+      const error = createError();
+      const originalSubscribe = Reflect.get(BiDiFacade.prototype, 'subscribe');
       const subscribe = vi.spyOn(BiDiFacade.prototype, 'subscribe').mockImplementation(function (
         this: BiDiFacade,
         events
