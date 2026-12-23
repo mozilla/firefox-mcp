@@ -29,13 +29,7 @@ export class DebuggingEvents {
       return;
     }
 
-    try {
-      await this.bidi.subscribe(['moz:debugging.paused', 'moz:debugging.resumed']);
-    } catch {
-      logDebug(
-        'Debugging events subscription skipped (may not be available in this Firefox version)'
-      );
-    }
+    await this.bidi.subscribe(['moz:debugging.paused', 'moz:debugging.resumed']);
 
     this.bidi.on('moz:debugging.paused', ({ context, url, line, column }) => {
       const logpointId = this.findLogpointByLocation(url, line);

@@ -29,11 +29,6 @@ describe('DebuggingEvents', () => {
     expect(mockBiDi.subscribe).toHaveBeenCalledTimes(1);
   });
 
-  it('subscribe does not throw when bidi.subscribe rejects', async () => {
-    mockBiDi.subscribe.mockRejectedValue(new Error('unsupported event'));
-    await expect(events.subscribe()).resolves.not.toThrow();
-  });
-
   describe('logpoints', () => {
     const LOGPOINT_ID = 'bp-1';
     const URL = 'https://example.com/script.js';
