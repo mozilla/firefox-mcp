@@ -1,0 +1,12 @@
+#!/bin/bash
+set -eu
+app=/Applications/Zen.app
+args=()
+for arg in "$@"; do
+  case "$arg" in
+    -foreground) ;;
+    -v|--version|-version|--help|--headless|-headless) exec "$app/Contents/MacOS/zen" "$@" ;;
+    *) args+=("$arg") ;;
+  esac
+done
+exec /usr/bin/open -gnW "$app" --args "${args[@]}"
