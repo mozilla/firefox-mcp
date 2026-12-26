@@ -354,6 +354,9 @@ export async function run(
   // Clean up the Marionette session so Firefox accepts new connections.
   // Without this, the session stays locked after the MCP client disconnects.
   const cleanup = async () => {
+    if (shuttingDown) {
+      return;
+    }
     shuttingDown = true;
     clearTimeout(idleTimer);
     await disconnecting;
