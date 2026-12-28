@@ -34,6 +34,8 @@ export let args = {} as Args;
 
 // Global context (lazy initialized on first tool call)
 let firefox: FirefoxDevTools | null = null;
+// Start or reconnection in progress, shared by the tool calls waiting for it.
+let connecting: Promise<FirefoxDevTools> | null = null;
 // Built from the CLI args on first use; restart_firefox merges its changes into it.
 let launchOptions: FirefoxLaunchOptions | null = null;
 let existingFirefoxReconnectOptions: FirefoxLaunchOptions | null = null;
@@ -129,6 +131,13 @@ export function getFirefoxIfRunning(): FirefoxDevTools | null {
 }
 
 export async function getFirefox(): Promise<FirefoxDevTools> {
+  connecting ??= connectFirefox().finally(() => {
+    connecting = null;
+  });
+  return await connecting;
+}
+
+async function connectFirefox(): Promise<FirefoxDevTools> {
   // If we have an existing instance, verify it's still connected
   if (firefox) {
     const isConnected = await firefox.ensureConnected();
