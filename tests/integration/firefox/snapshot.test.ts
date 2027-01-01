@@ -234,6 +234,17 @@ describe('Snapshot Integration Tests', () => {
     expect(hasInvisibleButton).toBe(false);
   }, 10000);
 
+  it('should include deeply nested elements', async () => {
+    await firefox.navigate(fixtureUrl('deep-nesting.html'));
+    await waitForPageLoad();
+
+    const snapshot = await firefox.takeSnapshot();
+    const buttons = findNodesInSnapshot(snapshot.json.root, (node) => node.tag === 'button');
+
+    expect(buttons.map((node) => node.id)).toEqual(['insideDivs', 'insideSections']);
+    expect(snapshot.json.truncated).toBe(false);
+  }, 10000);
+
   describe('shadow DOM', () => {
     const SHADOW_PAGE = fixtureUrl('shadow-dom.html');
 
