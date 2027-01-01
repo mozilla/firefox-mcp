@@ -15,7 +15,7 @@ import { getUid } from './uidRegistry.js';
 /**
  * Configuration
  */
-const MAX_DEPTH = 10;
+const MAX_DEPTH = 100;
 const MAX_NODES = 1000;
 
 /**

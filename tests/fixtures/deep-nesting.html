@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Deep Nesting Test Page</title>
+</head>
+<body>
+    <script>
+        function addNestedButton(wrapperTag, buttonId) {
+            let parent = document.body;
+            for (let i = 0; i < 40; i++) {
+                parent = parent.appendChild(document.createElement(wrapperTag));
+            }
+            const button = parent.appendChild(document.createElement('button'));
+            button.id = buttonId;
+            button.textContent = buttonId;
+        }
+
+        addNestedButton('div', 'insideDivs');
+        addNestedButton('section', 'insideSections');
+    </script>
+</body>
+</html>

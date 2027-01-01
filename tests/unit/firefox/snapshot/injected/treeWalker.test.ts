@@ -170,14 +170,14 @@ describe('treeWalker', () => {
   });
 
   describe('limits', () => {
-    it('sets truncated=true when MAX_DEPTH (10) is exceeded', () => {
-      // Build a DOM tree 12 levels deep with semantic (relevant) nodes
+    it('sets truncated=true when MAX_DEPTH (100) is exceeded', () => {
+      // Build a DOM tree 102 levels deep with semantic (relevant) nodes
       let html = '';
-      for (let i = 0; i < 12; i++) {
+      for (let i = 0; i < 102; i++) {
         html += '<nav>';
       }
       html += '<button>deep</button>';
-      for (let i = 0; i < 12; i++) {
+      for (let i = 0; i < 102; i++) {
         html += '</nav>';
       }
       document.body.innerHTML = html;
